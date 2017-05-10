@@ -32,10 +32,9 @@ In the runtime/natives.reds there is the function now* declared inside the nativ
 
 Let's first analyse how this works.
 
-We see it is a func function, all variables are declared
+We see it is a 'func' function, all variables are declared
 
-First is a typecheck
-#typecheck is a red/System macro compiler directive
+First done here is a typecheck, #typecheck is a Red/System compiler directive. 
 Its definition is in system/compiler.r
 
 	comp-directive: has [body][
@@ -223,12 +222,81 @@ get-time is in runtime/platform/POSIX.reds
     	t * 1E3 + micro * 1E3			;-- nano second
     ]
 
-We see the utc? and precise? here again.
-Remember Rebol calculation here the
-	t: as-float tm/hour * 3600 + (tm/min * 60) + tm/sec * 1000
-* 1000 part is done after adding of tm/sec, so if micro is not zero the nano seconds are added on the place of the trailing zeroes.
+We see the utc? and precise? here again. 
+Remember Rebol calculation? So here in
+
+    	t: as-float tm/hour * 3600 + (tm/min * 60) + tm/sec * 1000
+
+the times 1000 part is done after adding of tm/sec, so if micro is not zero the nano seconds are added on the place of the trailing zeroes.
+
 	t * 1E3 + micro * 1E3			;-- nano second
-And 1E3 is creating the floating point
+
+And multiplying by 1E3 is creating the floating point.
+
+## Date on FreeBSD?
+
+On FreeBSD there is a date() function in the API documentation, perhaps for FreeBSD we can call that?
+
+So should it become a function call using a #syscall compiler directive?
+
+    process-syscall: func [defs [block!] /local name id spec pos][
+    	unless block? defs [throw-error "#syscall expects a block! as argument"]
+    	unless parse defs [
+    		some [
+    			pos: set name set-word! (check-func-name name: to word! name)
+    			pos: set id   integer!
+    			pos: set spec block!    (
+    				check-specs/extend name spec
+    				spec: copy spec
+    				clear-docstrings spec
+    				add-function 'syscall reduce [name none spec] 'syscall
+    				append last functions id	
+    							;-- extend definition with syscode
+    			)
+    		]
+    	][
+    		throw-error ["invalid syscall specification at:" pos]
+    	]
+    ]
+
+Example syscall
+
+    #syscall [
+    	write: 4 [
+    		fd		[integer!]
+    		buffer	[c-string!]
+    		count	[integer!]
+    		return: [integer!]
+    	]
+    ]
+
+The #syscall is also describes in the Red/System documentation [#syscall]( http://static.red-lang.org/red-system-specs-light.html#section-15.2)
+
+The parse sets name to become the defined word (here "write") and id to become 4 (why 4?), the spec block is used to create a syscall
+
+
+## An alternative when connected to the internet:
+
+    get-date: function [
+    	"Get date from unixtimestamp.com"
+    	return: [string!]
+    	/local
+    		page
+    		datestring [string!]
+    		datearray
+    ][
+    	page: read http://www.unixtimestamp.com/index.php
+    	get-today-rule: [ thru {seconds since Jan 01 1970. (UTC)} thru {<h3 class="text-danger">} copy datestring to " @ " to end]
+    	parse page get-today-rule
+    
+    	datearray: split datestring "/"
+    	rejoin [datearray/3 "-" datearray/1 "-" datearray/2]
+    ]
+
+Another smart solution could perhaps be first to create a hidden or dummy file and then take the file date from that?
+
+I hope this inspires the readers. Suggestions improvements or implementations are very welcome!
+
 
 
 
