@@ -160,11 +160,13 @@ It was filled in
     	]
     ]
 
-So lets say for a moment that this is a list containing all native functions followed by their list of refinements. We know that 'now is native so it will be on the list and thus res: select native-ts name will set res to the block containing all of its refinements.
+So let's say for a moment that this is a list containing all native functions followed by their list of refinements. We know that 'now is native so it will be on the list and thus res: select native-ts name will set res to the block containing all of its refinements.
 This makes sense or the check will not be performed.
 
-In the end a refinement used returns a 0, a refinement not used returns a -1 value.
-
+Refinements are encoded on the native stack as integers following the order by which they 
+are defined in the spec block. 
+Return value -1 means "not used", a value of 0 or positive value gives the position on the Red stack  
+for optional arguments.
 
 --NOT_IMPLEMENTED-- is defined in runtime/macros.reds
 
@@ -181,8 +183,8 @@ All other refinements than time are now resulting in a Not implemented error, re
 dt is defined as a red-date! type 
 the header is set to be type TYPE_TIME
 dt/time is then set
-this is done differently depending on platform, so it will be in platform context in function get-time
-the get-time gets 2 arguments of type logic! utc >= 0 and precise >= 0
+this is done differently depending on platform, so it will be in platform context in function get-time. 
+The get-time gets 2 arguments of type logic! utc >= 0 and precise >= 0
 
 
 How is red-date! defined?
